@@ -4,6 +4,10 @@ This file documents what this fork carries on top of [upstream flutter-webrtc/fl
 
 The fork's `main` branch always reflects the latest set of patches. Release tags (`daktela-<upstream-version>+<n>`) pin specific iterations the Daktela Flutter app can depend on via `pubspec.yaml`.
 
+## daktela-1.3.1+7 — 2026-12-08
+
+Built on `daktela-1.3.1+6`. Adds **patch 8 (Android audio mode re-assert)**: a leaked PeerConnection no longer leaves every later call in `MODE_NORMAL` without voice processing (internal #976128). Patches 1–7 unchanged.
+
 ## daktela-1.3.1+6 — 2026-11-19
 
 Built on `daktela-1.3.1+5`. Adds **patch 7 (Windows/Linux microphone processing preferences)**. Changes to echo cancellation, noise suppression and automatic gain take effect on the next microphone capture.
@@ -72,3 +76,9 @@ Upstream versions after 1.3.1 ship libwebrtc m144, which has an audio regression
    - The shared C++ plugin parsed the requested flags but called `CreateAudioSource` with default options. Explicitly disabling echo cancellation or automatic gain still created a source with both enabled.
    - `GetUserAudio` maps the three boolean preferences to `RTCAudioOptions`. An omitted preference keeps its SDK default. Each combination gets a source on first use (at most eight), so changing a preference works on the next capture and restoring it reuses the original source. Keeping those sources alive preserves the teardown protection from patch 5.
    - Drop this patch once the upstream C++ plugin applies all three flags on first capture and after a settings change, with safe source teardown.
+
+8. **Android audio mode re-assert after a leaked PeerConnection** (internal #976128) — *added in `+7`*
+   - `AudioSwitchManager.start()` activates AudioSwitch only while `isActive` is false, and `stop()` runs only from `peerConnectionDispose` once no PeerConnection is left. One PeerConnection that is never disposed (sip_ua cancelled during answer) keeps `isActive` true for the life of the process, so every later `start()` is a no-op. Once something else sets `MODE_NORMAL` between calls (the app's end-of-call beep does), every later call runs in `MODE_NORMAL`: no voice processing on Samsung, the far end hears echo and a quiet agent until the app restarts (reproduced on a Samsung A55 / Android 16).
+   - Fix: when `start()` finds AudioSwitch active but the audio mode is `MODE_NORMAL` (and the configured mode is not, with `manageAudioFocus` on), it logs a warning and runs `deactivate()` + `activate()`. `activate()` alone does not help: in the ACTIVATED state it only re-applies the route, never the mode or the focus. The round trip restores the cached audio state, then re-caches it, requests focus, sets the configured mode, unmutes the OS mic (as at every call start) and re-applies the selected device, which AudioSwitch keeps across it.
+   - Only `MODE_NORMAL` triggers it, so `MODE_IN_CALL` / `MODE_RINGTONE` of a GSM call never lose their routing to a WebRTC `start()`.
+   - Drop this patch once upstream ties `isActive` to the actual audio state (or re-applies the mode on every `start()`), and no PeerConnection can leak in the app.

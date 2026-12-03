@@ -7,6 +7,7 @@ import android.media.AudioManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -162,9 +163,24 @@ public class AudioSwitchManager {
                 if (!isActive) {
                     Objects.requireNonNull(audioSwitch).activate();
                     isActive = true;
+                } else if (isCommunicationModeLost()) {
+                    // A leaked PeerConnection keeps stop() from running, so isActive stays true and activate()
+                    // never re-applies the mode once something else reset it to MODE_NORMAL (#976128).
+                    // AudioSwitch.activate() in ACTIVATED only re-routes, so deactivate first; the selected
+                    // device survives (AudioSwitch keeps it) and is re-applied by activate().
+                    Log.w(TAG, "start: AudioSwitch active but audio mode is MODE_NORMAL, re-activating");
+                    Objects.requireNonNull(audioSwitch).deactivate();
+                    audioSwitch.activate();
                 }
             });
         }
+    }
+
+    // Only MODE_NORMAL counts as lost: MODE_IN_CALL / MODE_RINGTONE belong to a GSM call that must keep its routing.
+    private boolean isCommunicationModeLost() {
+        return manageAudioFocus
+                && audioMode != AudioManager.MODE_NORMAL
+                && audioManager.getMode() == AudioManager.MODE_NORMAL;
     }
 
     public void stop() {
