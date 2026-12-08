@@ -1,5 +1,13 @@
 # Flutter-WebRTC
 
+## Daktela fork
+
+This is Daktela's fork of [flutter-webrtc/flutter-webrtc](https://github.com/flutter-webrtc/flutter-webrtc), held at upstream **1.3.1** (later versions ship libwebrtc m144 with the audio regression [flutter-webrtc#2018](https://github.com/flutter-webrtc/flutter-webrtc/issues/2018)). The Daktela Flutter app pins a release tag `daktela-1.3.1+<n>` through `dependency_overrides`.
+
+- **What the fork carries:** [CHANGELOG_DAKTELA.md](CHANGELOG_DAKTELA.md) lists every patch with its reason, the platforms it touches and when it can be dropped, plus a dated section per tag.
+- **New patch:** add a numbered entry under *Carried patches* and a `daktela-1.3.1+<n>` section, merge into `main`, then tag `daktela-1.3.1+<n>` (annotated) on the merge.
+- **Pulling upstream:** re-apply each carried patch that upstream hasn't fixed yet; the *Drop this patch once* line of each entry says when it can go.
+
 [![Financial Contributors on Open Collective](https://opencollective.com/flutter-webrtc/all/badge.svg?label=financial+contributors)](https://opencollective.com/flutter-webrtc) [![pub package](https://img.shields.io/pub/v/flutter_webrtc.svg)](https://pub.dartlang.org/packages/flutter_webrtc) [![Gitter](https://badges.gitter.im/flutter-webrtc/Lobby.svg)](https://gitter.im/flutter-webrtc/Lobby?utm_source=badge&utm_medium=badge&utm_campaign=pr-badge) [![slack](https://img.shields.io/badge/join-us%20on%20slack-gray.svg?longCache=true&logo=slack&colorB=brightgreen)](https://join.slack.com/t/flutterwebrtc/shared_invite/zt-q83o7y1s-FExGLWEvtkPKM8ku_F8cEQ)
 
 WebRTC plugin for Flutter Mobile/Desktop/Web
